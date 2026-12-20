@@ -15,7 +15,10 @@ public static class FormFileExtensions
     // The name is only shown to users and never used as a path. Some browsers send a full client path.
     private static string GetSafeName(string fileName)
     {
-        var name = fileName[(fileName.LastIndexOfAny(['/', '\\']) + 1)..];
-        return new string(name.Where(character => !char.IsControl(character)).ToArray());
+        // "C:\Users\me\report.pdf" -> "report.pdf". Linux only splits on '/', so turn '\' into '/' first.
+        var name = Path.GetFileName(fileName.Replace('\\', '/'));
+
+        // Remove invisible characters such as line breaks, tabs and null bytes.
+        return string.Concat(name.Where(character => !char.IsControl(character)));
     }
 }
