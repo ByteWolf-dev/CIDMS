@@ -8,3 +8,5 @@ public class UploadDocumentRequest
     public string? ChangeDescription { get; set; }
     public IFormFile File { get; set; } = null!;
 }
+
+public record UpdateDocumentRequest(string Title, Guid CategoryId, byte[] RowVersion);

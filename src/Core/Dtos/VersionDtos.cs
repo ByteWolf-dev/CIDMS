@@ -19,3 +19,5 @@ public record VersionDetailsDto(
     DateTimeOffset? ReviewedAtUtc,
     string? RejectionReason,
     byte[] RowVersion);
+
+public record IntegrityResultDto(string StoredHash, string CalculatedHash, bool IsMatch);

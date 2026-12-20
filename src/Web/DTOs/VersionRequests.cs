@@ -6,3 +6,5 @@ public class UploadVersionRequest
     public string ChangeDescription { get; set; } = string.Empty;
     public IFormFile File { get; set; } = null!;
 }
+
+public record RejectVersionRequest(string Reason, byte[] RowVersion);
