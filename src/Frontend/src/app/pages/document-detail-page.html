@@ -1,0 +1,136 @@
+<p><a routerLink="/documents">Back to documents</a></p>
+
+@if (error()) {
+  <p class="panel error" role="alert">{{ error() }}</p>
+} @else if (document(); as doc) {
+  <div class="page-header">
+    <h1>{{ doc.title }}</h1>
+    @if (isOwner()) {
+      <div class="actions">
+        <button mat-stroked-button type="button" (click)="edit()">Edit details</button>
+        <button mat-flat-button type="button" (click)="uploadVersion()">Upload new version</button>
+      </div>
+    }
+  </div>
+
+  <section class="panel">
+    <dl>
+      <div>
+        <dt>Category</dt>
+        <dd>{{ doc.categoryName }}</dd>
+      </div>
+      <div>
+        <dt>Owner</dt>
+        <dd>{{ doc.ownerName }}</dd>
+      </div>
+      <div>
+        <dt>Created</dt>
+        <dd>{{ doc.createdAtUtc | date: 'dd.MM.yyyy HH:mm' }}</dd>
+      </div>
+      <div>
+        <dt>Details updated</dt>
+        <dd>{{ doc.updatedAtUtc | date: 'dd.MM.yyyy HH:mm' }}</dd>
+      </div>
+      <div>
+        <dt>Published version</dt>
+        <dd>
+          @if (publishedVersion(); as published) {
+            Version {{ published.versionNumber }}
+          } @else {
+            None yet
+          }
+        </dd>
+      </div>
+    </dl>
+  </section>
+
+  <section class="panel">
+    <h2>Version history</h2>
+    @for (version of versions(); track version.id) {
+      <article>
+        <div class="version-title">
+          <strong>Version {{ version.versionNumber }}</strong>
+          <app-status-label [status]="version.status" />
+          @if (version.id === doc.publishedVersionId) {
+            <span class="muted">Current published version</span>
+          } @else if (version.status === 'Approved') {
+            <span class="muted">Earlier approved version</span>
+          }
+        </div>
+        <p>
+          {{ version.fileName }} ({{ version.fileSizeBytes / 1024 | number: '1.0-1' }} KB), uploaded
+          by {{ version.uploadedByName }} on {{ version.uploadedAtUtc | date: 'dd.MM.yyyy HH:mm' }}
+        </p>
+        @if (version.changeDescription) {
+          <p>Change: {{ version.changeDescription }}</p>
+        }
+        @if (version.reviewedByName) {
+          <p>
+            Reviewed by {{ version.reviewedByName }} on
+            {{ version.reviewedAtUtc | date: 'dd.MM.yyyy HH:mm' }}
+          </p>
+        }
+        @if (version.rejectionReason) {
+          <p class="error">Reason: {{ version.rejectionReason }}</p>
+        }
+        <p class="hash muted">SHA-256: {{ version.fileHash }}</p>
+        @if (integrity()[version.id]; as result) {
+          <p role="status" [class.error]="!result.isMatch">
+            {{
+              result.isMatch
+                ? 'Integrity check passed: the stored file matches its hash.'
+                : 'Integrity check failed: the stored file does not match its hash.'
+            }}
+          </p>
+        }
+        <div class="actions">
+          <a
+            mat-stroked-button
+            [href]="'/api/versions/' + version.id + '/preview'"
+            target="_blank"
+            rel="noopener"
+          >
+            Preview
+          </a>
+          <a mat-stroked-button [href]="'/api/versions/' + version.id + '/download'">Download</a>
+          <button mat-stroked-button type="button" (click)="checkIntegrity(version)">
+            Check integrity
+          </button>
+          @if (isOwner() && version.status === 'Draft') {
+            <button mat-flat-button type="button" [disabled]="pending()" (click)="submit(version)">
+              Submit for review
+            </button>
+          }
+          @if (auth.canReview() && version.status === 'PendingReview') {
+            <app-review-actions [version]="version" (changed)="load()" />
+          }
+        </div>
+      </article>
+    }
+  </section>
+
+  @if (audit(); as entries) {
+    <section class="panel">
+      <h2>Activity</h2>
+      <ol>
+        @for (entry of entries; track entry.id) {
+          <li>
+            <span class="muted">{{ entry.occurredAtUtc | date: 'dd.MM.yyyy HH:mm:ss' }}</span>
+            <span>
+              <strong>{{ actionText(entry.action) }}</strong>
+              @if (entry.versionNumber) {
+                (version {{ entry.versionNumber }})
+              }
+              by {{ entry.actorName }}
+              @if (entry.details) {
+                <span class="muted">– {{ entry.details }}</span>
+              }
+            </span>
+          </li>
+        }
+      </ol>
+    </section>
+  }
+} @else {
+  <p class="empty">Loading…</p>
+}

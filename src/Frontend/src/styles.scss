@@ -1,0 +1,83 @@
+@use '@angular/material' as mat;
+
+html {
+  height: 100%;
+  color-scheme: light;
+  @include mat.theme(
+    (
+      color: mat.$azure-palette,
+      typography: 'system-ui, "Segoe UI", Roboto, Arial, sans-serif',
+      density: -1,
+    )
+  );
+}
+
+body {
+  margin: 0;
+  min-height: 100%;
+  background: #f4f6f9;
+  color: #1c2733;
+  font:
+    15px/1.5 system-ui,
+    'Segoe UI',
+    Roboto,
+    Arial,
+    sans-serif;
+}
+
+h1 {
+  margin: 0;
+  font-size: 1.6rem;
+  font-weight: 600;
+}
+
+h2 {
+  margin: 0 0 12px;
+  font-size: 1.15rem;
+  font-weight: 600;
+}
+
+.page-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 20px;
+}
+
+.panel {
+  margin-bottom: 20px;
+  padding: 20px;
+  background: #fff;
+  border: 1px solid #dde3ea;
+  border-radius: 8px;
+  overflow-x: auto;
+}
+
+.muted {
+  color: #586675;
+}
+
+.error {
+  color: #b3261e;
+}
+
+.empty {
+  padding: 24px;
+  text-align: center;
+  color: #586675;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.dialog-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: min(440px, 75vw);
+  padding-top: 8px;
+}

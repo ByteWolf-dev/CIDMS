@@ -1,0 +1,50 @@
+dl {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 16px;
+  margin: 0;
+}
+
+dt {
+  color: #586675;
+  font-size: 0.85rem;
+}
+
+dd {
+  margin: 0;
+}
+
+article {
+  padding: 16px 0;
+  border-top: 1px solid #dde3ea;
+
+  p {
+    margin: 6px 0;
+  }
+}
+
+.version-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.hash {
+  overflow-wrap: anywhere;
+  font-family: ui-monospace, monospace;
+  font-size: 0.8rem;
+}
+
+ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+li {
+  display: grid;
+  grid-template-columns: 170px 1fr;
+  padding: 8px 0;
+  border-top: 1px solid #eef1f4;
+}
