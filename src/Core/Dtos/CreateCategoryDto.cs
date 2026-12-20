@@ -1,3 +1,3 @@
-namespace Dms.Core.Models;
+namespace Dms.Core.Dtos;
 
 public record CreateCategoryDto(string Name, string? Description);

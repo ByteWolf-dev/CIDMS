@@ -1,5 +1,7 @@
 using System.Net.Mime;
+using Dms.Core.Dtos;
 using Dms.Core.Models;
+using Dms.Core.Queries;
 using Dms.Core.Services;
 using Dms.Web.Configuration;
 using Dms.Web.DTOs;
@@ -26,9 +28,9 @@ public class VersionsController(
     /// <summary>The review queue, oldest first.</summary>
     [HttpGet("pending")]
     [Authorize(Roles = ReviewerRoles)]
-    [ProducesResponseType<PagedResult<VersionDetails>>(StatusCodes.Status200OK)]
+    [ProducesResponseType<PagedResult<VersionDetailsDto>>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden)]
-    public async Task<PagedResult<VersionDetails>> GetPending(
+    public async Task<PagedResult<VersionDetailsDto>> GetPending(
         [FromQuery] PageQuery query,
         CancellationToken cancellationToken)
     {
@@ -55,14 +57,14 @@ public class VersionsController(
 
     /// <summary>Recalculates the SHA-256 hash of the stored file and compares it with the saved hash.</summary>
     [HttpGet("{id:guid}/integrity")]
-    public Task<IntegrityResult> CheckIntegrity(Guid id, CancellationToken cancellationToken) =>
+    public Task<IntegrityResultDto> CheckIntegrity(Guid id, CancellationToken cancellationToken) =>
         documents.CheckIntegrityAsync(id, User.ToCurrentUser(), cancellationToken);
 
     [HttpPost("{id:guid}/submit")]
-    [ProducesResponseType<VersionDetails>(StatusCodes.Status200OK)]
+    [ProducesResponseType<VersionDetailsDto>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
-    public async Task<VersionDetails> Submit(Guid id, RowVersionRequest request, CancellationToken cancellationToken)
+    public async Task<VersionDetailsDto> Submit(Guid id, RowVersionRequest request, CancellationToken cancellationToken)
     {
         await rowVersionValidator.ValidateAndThrowAsync(request, cancellationToken);
         return await workflow.SubmitAsync(id, request.RowVersion, User.ToCurrentUser(), cancellationToken);
@@ -71,10 +73,10 @@ public class VersionsController(
     /// <summary>Approves a pending version that somebody else uploaded.</summary>
     [HttpPost("{id:guid}/approve")]
     [Authorize(Roles = ReviewerRoles)]
-    [ProducesResponseType<VersionDetails>(StatusCodes.Status200OK)]
+    [ProducesResponseType<VersionDetailsDto>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
-    public async Task<VersionDetails> Approve(Guid id, RowVersionRequest request, CancellationToken cancellationToken)
+    public async Task<VersionDetailsDto> Approve(Guid id, RowVersionRequest request, CancellationToken cancellationToken)
     {
         await rowVersionValidator.ValidateAndThrowAsync(request, cancellationToken);
         return await workflow.ApproveAsync(id, request.RowVersion, User.ToCurrentUser(), cancellationToken);
@@ -83,11 +85,11 @@ public class VersionsController(
     /// <summary>Rejects a pending version that somebody else uploaded. A reason is required.</summary>
     [HttpPost("{id:guid}/reject")]
     [Authorize(Roles = ReviewerRoles)]
-    [ProducesResponseType<VersionDetails>(StatusCodes.Status200OK)]
+    [ProducesResponseType<VersionDetailsDto>(StatusCodes.Status200OK)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
-    public async Task<VersionDetails> Reject(
+    public async Task<VersionDetailsDto> Reject(
         Guid id,
         RejectVersionRequest request,
         CancellationToken cancellationToken)

@@ -1,5 +1,7 @@
 using Dms.Core.Data;
+using Dms.Core.Dtos;
 using Dms.Core.Models;
+using Dms.Core.Queries;
 using Dms.Domain.Entities;
 using Dms.Domain.Enums;
 using Dms.Domain.Exceptions;
@@ -10,7 +12,7 @@ namespace Dms.Core.Services;
 
 public class DocumentService(DmsDbContext db, AuditService audit, ILogger<DocumentService> logger)
 {
-    public Task<PagedResult<DocumentListItem>> GetPageAsync(
+    public Task<PagedResult<DocumentListItemDto>> GetPageAsync(
         DocumentQuery query,
         CurrentUser user,
         CancellationToken cancellationToken)
@@ -36,7 +38,7 @@ public class DocumentService(DmsDbContext db, AuditService audit, ILogger<Docume
         }
 
         return Sort(rows, query.SortBy, query.SortDescending)
-            .Select(v => new DocumentListItem(
+            .Select(v => new DocumentListItemDto(
                 v.DocumentId,
                 v.Document.Title,
                 v.Document.Category.Name,
@@ -49,19 +51,19 @@ public class DocumentService(DmsDbContext db, AuditService audit, ILogger<Docume
     }
 
     /// <summary>Number of accessible documents per status of their latest visible version.</summary>
-    public Task<List<StatusCount>> GetStatusCountsAsync(CurrentUser user, CancellationToken cancellationToken) =>
+    public Task<List<StatusCountDto>> GetStatusCountsAsync(CurrentUser user, CancellationToken cancellationToken) =>
         LatestVisibleVersions(user)
             .GroupBy(v => v.Status)
-            .Select(group => new StatusCount(group.Key, group.Count()))
+            .Select(group => new StatusCountDto(group.Key, group.Count()))
             .ToListAsync(cancellationToken);
 
-    public async Task<DocumentDetails> GetAsync(Guid id, CurrentUser user, CancellationToken cancellationToken)
+    public async Task<DocumentDetailsDto> GetAsync(Guid id, CurrentUser user, CancellationToken cancellationToken)
     {
         var visibleVersions = db.DocumentVersions.VisibleTo(user);
 
         return await db.Documents.AsNoTracking()
             .Where(d => d.Id == id && visibleVersions.Any(v => v.DocumentId == d.Id))
-            .Select(d => new DocumentDetails(
+            .Select(d => new DocumentDetailsDto(
                 d.Id,
                 d.Title,
                 d.CategoryId,
@@ -80,7 +82,7 @@ public class DocumentService(DmsDbContext db, AuditService audit, ILogger<Docume
             ?? throw new NotFoundException("Document was not found.");
     }
 
-    public async Task<Guid> CreateAsync(CreateDocument input, CurrentUser user, CancellationToken cancellationToken)
+    public async Task<Guid> CreateAsync(CreateDocumentDto input, CurrentUser user, CancellationToken cancellationToken)
     {
         await EnsureCategoryExistsAsync(input.CategoryId, cancellationToken);
 
@@ -99,7 +101,7 @@ public class DocumentService(DmsDbContext db, AuditService audit, ILogger<Docume
 
     public async Task UpdateAsync(
         Guid id,
-        UpdateDocument input,
+        UpdateDocumentDto input,
         CurrentUser user,
         CancellationToken cancellationToken)
     {
@@ -118,7 +120,7 @@ public class DocumentService(DmsDbContext db, AuditService audit, ILogger<Docume
         logger.LogInformation("Document {DocumentId} metadata updated by {UserId}", id, user.Id);
     }
 
-    public async Task<List<VersionDetails>> GetVersionsAsync(
+    public async Task<List<VersionDetailsDto>> GetVersionsAsync(
         Guid documentId,
         CurrentUser user,
         CancellationToken cancellationToken)
@@ -134,7 +136,7 @@ public class DocumentService(DmsDbContext db, AuditService audit, ILogger<Docume
         return versions.Count > 0 ? versions : throw new NotFoundException("Document was not found.");
     }
 
-    public async Task<VersionDetails> AddVersionAsync(
+    public async Task<VersionDetailsDto> AddVersionAsync(
         Guid documentId,
         UploadedFile file,
         string changeDescription,
@@ -175,7 +177,7 @@ public class DocumentService(DmsDbContext db, AuditService audit, ILogger<Docume
             .SingleOrDefaultAsync(cancellationToken)
         ?? throw new NotFoundException("Version was not found.");
 
-    public async Task<IntegrityResult> CheckIntegrityAsync(
+    public async Task<IntegrityResultDto> CheckIntegrityAsync(
         Guid versionId,
         CurrentUser user,
         CancellationToken cancellationToken)
@@ -188,7 +190,7 @@ public class DocumentService(DmsDbContext db, AuditService audit, ILogger<Docume
             ?? throw new NotFoundException("Version was not found.");
 
         var calculatedHash = FileHasher.ComputeSha256(stored.Content);
-        return new IntegrityResult(stored.FileHash, calculatedHash, stored.FileHash == calculatedHash);
+        return new IntegrityResultDto(stored.FileHash, calculatedHash, stored.FileHash == calculatedHash);
     }
 
     /// <summary>One row per document: the newest version the user may see.</summary>

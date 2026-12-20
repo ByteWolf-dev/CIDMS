@@ -1,9 +1,9 @@
 using Dms.Domain.Enums;
 
-namespace Dms.Core.Models;
+namespace Dms.Core.Dtos;
 
 /// <summary>One row of the document list. "Latest" means the newest version the caller may see.</summary>
-public record DocumentListItem(
+public record DocumentListItemDto(
     Guid Id,
     string Title,
     string CategoryName,

@@ -1,4 +1,5 @@
 using Dms.Core.Data;
+using Dms.Core.Dtos;
 using Dms.Core.Models;
 using Dms.Domain.Entities;
 using Dms.Domain.Enums;
@@ -27,8 +28,8 @@ public static class DocumentVersionQueries
     }
 
     /// <summary>Selects the metadata columns only; the file bytes are never part of this query.</summary>
-    public static IQueryable<VersionDetails> SelectDetails(this IQueryable<DocumentVersion> versions, DmsDbContext db) =>
-        versions.Select(v => new VersionDetails(
+    public static IQueryable<VersionDetailsDto> SelectDetails(this IQueryable<DocumentVersion> versions, DmsDbContext db) =>
+        versions.Select(v => new VersionDetailsDto(
             v.Id,
             v.DocumentId,
             v.Document.Title,

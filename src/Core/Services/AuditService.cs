@@ -1,4 +1,5 @@
 using Dms.Core.Data;
+using Dms.Core.Dtos;
 using Dms.Core.Models;
 using Dms.Domain.Entities;
 using Dms.Domain.Enums;
@@ -18,7 +19,7 @@ public class AuditService(DmsDbContext db)
         db.AuditLogs.Add(new AuditLog(documentId, versionId, actor.Id, action, details, DateTimeOffset.UtcNow));
     }
 
-    public async Task<List<AuditEntry>> GetForDocumentAsync(
+    public async Task<List<AuditEntryDto>> GetForDocumentAsync(
         Guid documentId,
         CurrentUser user,
         CancellationToken cancellationToken)
@@ -46,7 +47,7 @@ public class AuditService(DmsDbContext db)
         return await entries
             .OrderByDescending(entry => entry.OccurredAtUtc)
             .ThenBy(entry => entry.Id)
-            .Select(entry => new AuditEntry(
+            .Select(entry => new AuditEntryDto(
                 entry.Id,
                 entry.Action,
                 db.Users.Where(u => u.Id == entry.ActorUserId).Select(u => u.DisplayName).First(),

@@ -1,7 +1,8 @@
 using System.Text.Json.Serialization;
 using Dms.Core.Data;
+using Dms.Core.Dtos;
 using Dms.Core.Interfaces;
-using Dms.Core.Models;
+using Dms.Core.Queries;
 using Dms.Core.Services;
 using Dms.Web.Configuration;
 using Dms.Web.DTOs;

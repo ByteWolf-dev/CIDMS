@@ -1,8 +1,8 @@
 using Dms.Domain.Enums;
 
-namespace Dms.Core.Models;
+namespace Dms.Core.Dtos;
 
-public record AuditEntry(
+public record AuditEntryDto(
     Guid Id,
     AuditAction Action,
     string ActorName,

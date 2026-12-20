@@ -1,5 +1,7 @@
 using Dms.Core.Data;
+using Dms.Core.Dtos;
 using Dms.Core.Models;
+using Dms.Core.Queries;
 using Dms.Domain.Entities;
 using Dms.Domain.Enums;
 using Dms.Domain.Exceptions;
@@ -11,7 +13,7 @@ namespace Dms.Core.Services;
 /// <summary>Submit, approve and reject. The allowed transitions themselves live in DocumentVersion.</summary>
 public class WorkflowService(DmsDbContext db, AuditService audit, ILogger<WorkflowService> logger)
 {
-    public Task<PagedResult<VersionDetails>> GetPendingAsync(PageQuery query, CancellationToken cancellationToken) =>
+    public Task<PagedResult<VersionDetailsDto>> GetPendingAsync(PageQuery query, CancellationToken cancellationToken) =>
         db.DocumentVersions.AsNoTracking()
             .Where(v => v.Status == VersionStatus.PendingReview)
             .OrderBy(v => v.UploadedAtUtc)
@@ -19,7 +21,7 @@ public class WorkflowService(DmsDbContext db, AuditService audit, ILogger<Workfl
             .SelectDetails(db)
             .ToPagedResultAsync(query, cancellationToken);
 
-    public async Task<VersionDetails> SubmitAsync(
+    public async Task<VersionDetailsDto> SubmitAsync(
         Guid versionId,
         byte[] rowVersion,
         CurrentUser user,
@@ -35,7 +37,7 @@ public class WorkflowService(DmsDbContext db, AuditService audit, ILogger<Workfl
         return await SaveAsync(version, rowVersion, user, AuditAction.SubmittedForReview, cancellationToken);
     }
 
-    public async Task<VersionDetails> ApproveAsync(
+    public async Task<VersionDetailsDto> ApproveAsync(
         Guid versionId,
         byte[] rowVersion,
         CurrentUser user,
@@ -46,7 +48,7 @@ public class WorkflowService(DmsDbContext db, AuditService audit, ILogger<Workfl
         return await SaveAsync(version, rowVersion, user, AuditAction.Approved, cancellationToken);
     }
 
-    public async Task<VersionDetails> RejectAsync(
+    public async Task<VersionDetailsDto> RejectAsync(
         Guid versionId,
         string reason,
         byte[] rowVersion,
@@ -62,7 +64,7 @@ public class WorkflowService(DmsDbContext db, AuditService audit, ILogger<Workfl
         await db.DocumentVersions.VisibleTo(user).SingleOrDefaultAsync(v => v.Id == id, cancellationToken)
         ?? throw new NotFoundException("Version was not found.");
 
-    private async Task<VersionDetails> SaveAsync(
+    private async Task<VersionDetailsDto> SaveAsync(
         DocumentVersion version,
         byte[] rowVersion,
         CurrentUser user,

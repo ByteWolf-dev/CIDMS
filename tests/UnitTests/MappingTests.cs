@@ -1,4 +1,4 @@
-using Dms.Core.Models;
+using Dms.Core.Dtos;
 using Dms.Domain.Entities;
 using Dms.Web.DTOs;
 using Dms.Web.Mapping;
@@ -49,7 +49,7 @@ public class MappingTests
     {
         var request = new UpdateDocumentRequest("Title", Guid.NewGuid(), [1, 2, 3, 4, 5, 6, 7, 8]);
 
-        var input = request.Adapt<UpdateDocument>(Mapping);
+        var input = request.Adapt<UpdateDocumentDto>(Mapping);
 
         Assert.Equal(request.Title, input.Title);
         Assert.Equal(request.CategoryId, input.CategoryId);

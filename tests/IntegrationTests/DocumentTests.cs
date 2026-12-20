@@ -1,7 +1,8 @@
 using System.Net;
 using System.Net.Http.Json;
 using Dms.Core.Data;
-using Dms.Core.Models;
+using Dms.Core.Dtos;
+using Dms.Core.Queries;
 using Dms.Core.Services;
 using Dms.Domain.Enums;
 using Microsoft.EntityFrameworkCore;
@@ -20,14 +21,14 @@ public class DocumentTests(DmsFactory factory)
         var response = await employee.UploadDocumentAsync(pdf, fileName: @"C:\private\report.pdf");
 
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
-        var document = await ApiClient.ReadAsync<DocumentDetails>(response);
+        var document = await ApiClient.ReadAsync<DocumentDetailsDto>(response);
         var version = await employee.GetLatestVersionAsync(document.Id);
         Assert.Equal(1, version.VersionNumber);
         Assert.Equal(VersionStatus.Draft, version.Status);
         Assert.Equal("report.pdf", version.FileName);
         Assert.Equal(FileHasher.ComputeSha256(pdf), version.FileHash);
 
-        var entry = Assert.Single(await employee.GetAsync<List<AuditEntry>>($"/api/documents/{document.Id}/audit"));
+        var entry = Assert.Single(await employee.GetAsync<List<AuditEntryDto>>($"/api/documents/{document.Id}/audit"));
         Assert.Equal(AuditAction.DocumentUploaded, entry.Action);
         Assert.Equal("Lena Hofer", entry.ActorName);
         Assert.Equal(pdf, await employee.Http.GetByteArrayAsync($"/api/versions/{version.Id}/download"));
@@ -58,7 +59,7 @@ public class DocumentTests(DmsFactory factory)
     {
         var employee = await ApiClient.EmployeeAsync(factory);
         var pdf = ApiClient.UniquePdf();
-        var document = await ApiClient.ReadAsync<DocumentDetails>(await employee.UploadDocumentAsync(pdf));
+        var document = await ApiClient.ReadAsync<DocumentDetailsDto>(await employee.UploadDocumentAsync(pdf));
 
         var response = await employee.UploadVersionAsync(document.Id, pdf, "other-name.pdf");
 
@@ -75,7 +76,7 @@ public class DocumentTests(DmsFactory factory)
         var response = await employee.UploadVersionAsync(document.Id, ApiClient.UniquePdf());
 
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
-        var versions = await employee.GetAsync<List<VersionDetails>>($"/api/documents/{document.Id}/versions");
+        var versions = await employee.GetAsync<List<VersionDetailsDto>>($"/api/documents/{document.Id}/versions");
         Assert.Equal([2, 1], versions.Select(version => version.VersionNumber));
     }
 
@@ -86,12 +87,12 @@ public class DocumentTests(DmsFactory factory)
         var document = await employee.CreateDocumentAsync();
         var version = await employee.GetLatestVersionAsync(document.Id);
         var url = $"/api/versions/{version.Id}/integrity";
-        Assert.True((await employee.GetAsync<IntegrityResult>(url)).IsMatch);
+        Assert.True((await employee.GetAsync<IntegrityResultDto>(url)).IsMatch);
 
         await factory.QueryAsync(db => db.Database.ExecuteSqlAsync(
             $"UPDATE DocumentVersions SET FileContent = 0x00 WHERE Id = {version.Id}"));
 
-        Assert.False((await employee.GetAsync<IntegrityResult>(url)).IsMatch);
+        Assert.False((await employee.GetAsync<IntegrityResultDto>(url)).IsMatch);
     }
 
     [Fact]
@@ -105,8 +106,8 @@ public class DocumentTests(DmsFactory factory)
 
         Assert.Equal(HttpStatusCode.OK, first.StatusCode);
         Assert.Equal(HttpStatusCode.Conflict, second.StatusCode);
-        Assert.Equal("First change", (await employee.GetAsync<DocumentDetails>($"/api/documents/{original.Id}")).Title);
-        var audit = await employee.GetAsync<List<AuditEntry>>($"/api/documents/{original.Id}/audit");
+        Assert.Equal("First change", (await employee.GetAsync<DocumentDetailsDto>($"/api/documents/{original.Id}")).Title);
+        var audit = await employee.GetAsync<List<AuditEntryDto>>($"/api/documents/{original.Id}/audit");
         Assert.Single(audit, entry => entry.Action == AuditAction.MetadataUpdated);
     }
 
@@ -174,9 +175,9 @@ public class DocumentTests(DmsFactory factory)
         Assert.Equal(HttpStatusCode.OK, (await reviewer.ApproveAsync(pending)).StatusCode);
         await admin.UploadVersionAsync(pending.DocumentId, ApiClient.UniquePdf(), "secret-draft.pdf");
 
-        var document = await employee.GetAsync<DocumentDetails>($"/api/documents/{pending.DocumentId}");
+        var document = await employee.GetAsync<DocumentDetailsDto>($"/api/documents/{pending.DocumentId}");
         var version = Assert.Single(
-            await employee.GetAsync<List<VersionDetails>>($"/api/documents/{pending.DocumentId}/versions"));
+            await employee.GetAsync<List<VersionDetailsDto>>($"/api/documents/{pending.DocumentId}/versions"));
         var row = Assert.Single((await SearchAsync(employee, pending.DocumentTitle)).Items);
 
         Assert.Equal(pending.Id, document.PublishedVersionId);
@@ -198,11 +199,11 @@ public class DocumentTests(DmsFactory factory)
         }
         var url = $"/api/documents?search={Uri.EscapeDataString(prefix)}&sortBy=title&sortDescending=false&pageSize=2";
 
-        var first = await employee.GetAsync<PagedResult<DocumentListItem>>(url + "&status=Draft");
-        var second = await employee.GetAsync<PagedResult<DocumentListItem>>(url + "&page=2");
-        var approved = await employee.GetAsync<PagedResult<DocumentListItem>>(url + "&status=Approved");
+        var first = await employee.GetAsync<PagedResult<DocumentListItemDto>>(url + "&status=Draft");
+        var second = await employee.GetAsync<PagedResult<DocumentListItemDto>>(url + "&page=2");
+        var approved = await employee.GetAsync<PagedResult<DocumentListItemDto>>(url + "&status=Approved");
         var otherCategory = await employee.GetCategoryIdAsync("Accounting");
-        var filtered = await employee.GetAsync<PagedResult<DocumentListItem>>(url + $"&categoryId={otherCategory}");
+        var filtered = await employee.GetAsync<PagedResult<DocumentListItemDto>>(url + $"&categoryId={otherCategory}");
 
         Assert.Equal(3, first.TotalCount);
         Assert.Equal([$"{prefix} A", $"{prefix} B"], first.Items.Select(item => item.Title));
@@ -221,8 +222,8 @@ public class DocumentTests(DmsFactory factory)
     {
         var employee = await ApiClient.EmployeeAsync(factory);
 
-        await employee.GetAsync<PagedResult<DocumentListItem>>($"/api/documents?sortBy={field}&sortDescending=true");
-        await employee.GetAsync<PagedResult<DocumentListItem>>($"/api/documents?sortBy={field}&sortDescending=false");
+        await employee.GetAsync<PagedResult<DocumentListItemDto>>($"/api/documents?sortBy={field}&sortDescending=true");
+        await employee.GetAsync<PagedResult<DocumentListItemDto>>($"/api/documents?sortBy={field}&sortDescending=false");
     }
 
     [Fact]
@@ -241,8 +242,8 @@ public class DocumentTests(DmsFactory factory)
         var employee = await ApiClient.EmployeeAsync(factory);
         await employee.CreateDocumentAsync();
 
-        var counts = await employee.GetAsync<List<StatusCount>>("/api/documents/status-counts");
-        var list = await employee.GetAsync<PagedResult<DocumentListItem>>("/api/documents");
+        var counts = await employee.GetAsync<List<StatusCountDto>>("/api/documents/status-counts");
+        var list = await employee.GetAsync<PagedResult<DocumentListItemDto>>("/api/documents");
 
         Assert.Equal(list.TotalCount, counts.Sum(count => count.Count));
     }
@@ -271,10 +272,10 @@ public class DocumentTests(DmsFactory factory)
 
     private Task<int> ExecuteAsync(string sql) => factory.QueryAsync(db => db.Database.ExecuteSqlRawAsync(sql));
 
-    private static Task<HttpResponseMessage> PutAsync(ApiClient client, DocumentDetails document, string title) =>
+    private static Task<HttpResponseMessage> PutAsync(ApiClient client, DocumentDetailsDto document, string title) =>
         client.Http.PutAsJsonAsync(
             $"/api/documents/{document.Id}", new { title, document.CategoryId, document.RowVersion });
 
-    private static Task<PagedResult<DocumentListItem>> SearchAsync(ApiClient client, string text) =>
-        client.GetAsync<PagedResult<DocumentListItem>>($"/api/documents?search={Uri.EscapeDataString(text)}");
+    private static Task<PagedResult<DocumentListItemDto>> SearchAsync(ApiClient client, string text) =>
+        client.GetAsync<PagedResult<DocumentListItemDto>>($"/api/documents?search={Uri.EscapeDataString(text)}");
 }

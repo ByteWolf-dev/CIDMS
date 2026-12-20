@@ -1,5 +1,6 @@
 using System.Net;
-using Dms.Core.Models;
+using Dms.Core.Dtos;
+using Dms.Core.Queries;
 using Dms.Domain.Enums;
 
 namespace Dms.IntegrationTests;
@@ -20,12 +21,12 @@ public class WorkflowTests(DmsFactory factory)
         var second = await reviewer.GetLatestVersionAsync(first.DocumentId);
         Assert.Equal(HttpStatusCode.OK, (await reviewer.ApproveAsync(second)).StatusCode);
 
-        var versions = await employee.GetAsync<List<VersionDetails>>($"/api/documents/{first.DocumentId}/versions");
+        var versions = await employee.GetAsync<List<VersionDetailsDto>>($"/api/documents/{first.DocumentId}/versions");
         Assert.Equal([VersionStatus.Approved, VersionStatus.Rejected], versions.Select(version => version.Status));
         Assert.Equal("Page missing", versions[1].RejectionReason);
         Assert.Equal("Markus Steiner", versions[1].ReviewedByName);
 
-        var audit = await employee.GetAsync<List<AuditEntry>>($"/api/documents/{first.DocumentId}/audit");
+        var audit = await employee.GetAsync<List<AuditEntryDto>>($"/api/documents/{first.DocumentId}/audit");
         Assert.Equal(
             [
                 AuditAction.Approved, AuditAction.SubmittedForReview, AuditAction.VersionUploaded,
@@ -44,7 +45,7 @@ public class WorkflowTests(DmsFactory factory)
 
         Assert.Equal(HttpStatusCode.Conflict, (await admin.ApproveAsync(draft)).StatusCode);
 
-        Assert.Single(await employee.GetAsync<List<AuditEntry>>($"/api/documents/{document.Id}/audit"));
+        Assert.Single(await employee.GetAsync<List<AuditEntryDto>>($"/api/documents/{document.Id}/audit"));
     }
 
     [Fact]
@@ -98,7 +99,7 @@ public class WorkflowTests(DmsFactory factory)
         var reviewer = await ApiClient.ReviewerAsync(factory);
         var pending = await employee.CreatePendingVersionAsync();
 
-        var queue = await reviewer.GetAsync<PagedResult<VersionDetails>>("/api/versions/pending?pageSize=100");
+        var queue = await reviewer.GetAsync<PagedResult<VersionDetailsDto>>("/api/versions/pending?pageSize=100");
 
         Assert.Contains(queue.Items, version => version.Id == pending.Id);
     }

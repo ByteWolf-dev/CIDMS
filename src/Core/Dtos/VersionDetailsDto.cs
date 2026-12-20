@@ -1,8 +1,8 @@
 using Dms.Domain.Enums;
 
-namespace Dms.Core.Models;
+namespace Dms.Core.Dtos;
 
-public record VersionDetails(
+public record VersionDetailsDto(
     Guid Id,
     Guid DocumentId,
     string DocumentTitle,

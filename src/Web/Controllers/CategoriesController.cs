@@ -1,5 +1,6 @@
+using Dms.Core.Dtos;
 using Dms.Core.Interfaces;
-using Dms.Core.Models;
+using Dms.Core.Queries;
 using Dms.Web.DTOs;
 using FluentValidation;
 using Microsoft.AspNetCore.Mvc;

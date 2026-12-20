@@ -4,7 +4,8 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Dms.Core.Data;
-using Dms.Core.Models;
+using Dms.Core.Dtos;
+using Dms.Core.Queries;
 using Microsoft.AspNetCore.Mvc.Testing;
 
 namespace Dms.IntegrationTests;
@@ -70,11 +71,11 @@ public class ApiClient
         return await Http.PostAsync("/api/documents", form);
     }
 
-    public async Task<DocumentDetails> CreateDocumentAsync(string? title = null, string fileName = "test.pdf")
+    public async Task<DocumentDetailsDto> CreateDocumentAsync(string? title = null, string fileName = "test.pdf")
     {
         var response = await UploadDocumentAsync(UniquePdf(), title, fileName);
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
-        return await ReadAsync<DocumentDetails>(response);
+        return await ReadAsync<DocumentDetailsDto>(response);
     }
 
     public Task<HttpResponseMessage> UploadVersionAsync(Guid documentId, byte[] content, string fileName = "test.pdf") =>
@@ -84,22 +85,22 @@ public class ApiClient
             { PdfContent(content), "file", fileName }
         });
 
-    public async Task<VersionDetails> GetLatestVersionAsync(Guid documentId) =>
-        (await GetAsync<List<VersionDetails>>($"/api/documents/{documentId}/versions"))[0];
+    public async Task<VersionDetailsDto> GetLatestVersionAsync(Guid documentId) =>
+        (await GetAsync<List<VersionDetailsDto>>($"/api/documents/{documentId}/versions"))[0];
 
-    public Task<HttpResponseMessage> SubmitAsync(VersionDetails version) => PostActionAsync(version, "submit");
-    public Task<HttpResponseMessage> ApproveAsync(VersionDetails version) => PostActionAsync(version, "approve");
+    public Task<HttpResponseMessage> SubmitAsync(VersionDetailsDto version) => PostActionAsync(version, "submit");
+    public Task<HttpResponseMessage> ApproveAsync(VersionDetailsDto version) => PostActionAsync(version, "approve");
 
-    public Task<HttpResponseMessage> RejectAsync(VersionDetails version, string reason = "Not complete") =>
+    public Task<HttpResponseMessage> RejectAsync(VersionDetailsDto version, string reason = "Not complete") =>
         Http.PostAsJsonAsync($"/api/versions/{version.Id}/reject", new { reason, version.RowVersion });
 
     /// <summary>Creates a document and submits version 1.</summary>
-    public async Task<VersionDetails> CreatePendingVersionAsync()
+    public async Task<VersionDetailsDto> CreatePendingVersionAsync()
     {
         var document = await CreateDocumentAsync();
         var response = await SubmitAsync(await GetLatestVersionAsync(document.Id));
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        return await ReadAsync<VersionDetails>(response);
+        return await ReadAsync<VersionDetailsDto>(response);
     }
 
     public static string UniqueName() => $"Test {Guid.NewGuid():N}";
@@ -114,7 +115,7 @@ public class ApiClient
         return client;
     }
 
-    private Task<HttpResponseMessage> PostActionAsync(VersionDetails version, string action) =>
+    private Task<HttpResponseMessage> PostActionAsync(VersionDetailsDto version, string action) =>
         Http.PostAsJsonAsync($"/api/versions/{version.Id}/{action}", new { version.RowVersion });
 
     private static ByteArrayContent PdfContent(byte[] content)

@@ -1,5 +1,6 @@
 using Dms.Core.Data;
-using Dms.Core.Models;
+using Dms.Core.Dtos;
+using Dms.Core.Queries;
 using Dms.Web.DTOs;
 using Dms.Web.Validators;
 using Microsoft.AspNetCore.Http;

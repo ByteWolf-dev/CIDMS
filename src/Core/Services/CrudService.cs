@@ -1,6 +1,6 @@
 using Dms.Core.Data;
 using Dms.Core.Interfaces;
-using Dms.Core.Models;
+using Dms.Core.Queries;
 using Dms.Domain.Entities;
 using Dms.Domain.Exceptions;
 using Mapster;

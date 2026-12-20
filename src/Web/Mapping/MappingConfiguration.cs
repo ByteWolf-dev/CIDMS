@@ -1,4 +1,4 @@
-using Dms.Core.Models;
+using Dms.Core.Dtos;
 using Dms.Domain.Entities;
 using Dms.Web.DTOs;
 using Mapster;
@@ -13,7 +13,7 @@ public static class MappingConfiguration
         var config = new TypeAdapterConfig();
 
         config.NewConfig<Category, CategoryDto>();
-        config.NewConfig<UpdateDocumentRequest, UpdateDocument>();
+        config.NewConfig<UpdateDocumentRequest, UpdateDocumentDto>();
 
         // Only name and description may come from the client. The concurrency token is handled explicitly
         // in CrudService; mapping it here would overwrite the value EF Core has to compare.

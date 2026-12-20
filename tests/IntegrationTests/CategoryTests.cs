@@ -1,6 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
-using Dms.Core.Models;
+using Dms.Core.Dtos;
 
 namespace Dms.IntegrationTests;
 
@@ -78,11 +78,11 @@ public class CategoryTests(DmsFactory factory)
         var admin = await ApiClient.AdminAsync(factory);
         var category = await CreateAsync(admin);
         var upload = await admin.UploadDocumentAsync(ApiClient.UniquePdf(), categoryId: category.Id);
-        var document = await ApiClient.ReadAsync<DocumentDetails>(upload);
+        var document = await ApiClient.ReadAsync<DocumentDetailsDto>(upload);
 
         Assert.Equal(HttpStatusCode.Conflict, (await DeleteAsync(admin, category)).StatusCode);
 
-        var reloaded = await admin.GetAsync<DocumentDetails>($"/api/documents/{document.Id}");
+        var reloaded = await admin.GetAsync<DocumentDetailsDto>($"/api/documents/{document.Id}");
         Assert.Equal(category.Id, reloaded.CategoryId);
     }
 

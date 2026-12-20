@@ -1,6 +1,6 @@
 using Dms.Domain.Enums;
 
-namespace Dms.Core.Models;
+namespace Dms.Core.Queries;
 
 public class DocumentQuery : PageQuery
 {

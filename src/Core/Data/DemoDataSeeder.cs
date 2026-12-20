@@ -1,4 +1,5 @@
 using System.Globalization;
+using Dms.Core.Dtos;
 using Dms.Core.Models;
 using Dms.Core.Services;
 using Dms.Domain.Entities;
@@ -91,7 +92,7 @@ public class DemoDataSeeder(
             if (number == 1)
             {
                 documentId = await documents.CreateAsync(
-                    new CreateDocument(demo.Title, category.Id, demoVersion.Change, file), owner, default);
+                    new CreateDocumentDto(demo.Title, category.Id, demoVersion.Change, file), owner, default);
             }
             else
             {
@@ -105,7 +106,7 @@ public class DemoDataSeeder(
     }
 
     private async Task ReviewAsync(
-        VersionDetails version,
+        VersionDetailsDto version,
         DemoVersion demo,
         CurrentUser owner,
         CurrentUser reviewer)
@@ -127,7 +128,7 @@ public class DemoDataSeeder(
     }
 
     /// <summary>The services always use the current time. Demo data should look like a year of work.</summary>
-    private async Task SetDatesAsync(VersionDetails version, string uploadedOn)
+    private async Task SetDatesAsync(VersionDetailsDto version, string uploadedOn)
     {
         var day = DateOnly.ParseExact(uploadedOn, "yyyy-MM-dd", CultureInfo.InvariantCulture);
         var uploaded = new DateTimeOffset(day.ToDateTime(new TimeOnly(8, 40)), TimeSpan.Zero);

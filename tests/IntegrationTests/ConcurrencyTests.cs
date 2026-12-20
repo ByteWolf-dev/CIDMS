@@ -1,6 +1,6 @@
 using System.Net;
 using Dms.Core.Data;
-using Dms.Core.Models;
+using Dms.Core.Dtos;
 using Dms.Domain.Entities;
 using Dms.Domain.Enums;
 using Microsoft.Data.SqlClient;
@@ -26,7 +26,7 @@ public class ConcurrencyTests(DmsFactory factory)
         Assert.Equal(
             [HttpStatusCode.OK, HttpStatusCode.Conflict],
             responses.Select(response => response.StatusCode).Order());
-        var audit = await employee.GetAsync<List<AuditEntry>>($"/api/documents/{pending.DocumentId}/audit");
+        var audit = await employee.GetAsync<List<AuditEntryDto>>($"/api/documents/{pending.DocumentId}/audit");
         Assert.Single(audit, entry => entry.Action is AuditAction.Approved or AuditAction.Rejected);
     }
 
@@ -102,8 +102,8 @@ public class ConcurrencyTests(DmsFactory factory)
 
     private static async Task AssertVersionsMatchAuditAsync(ApiClient client, Guid documentId, int expectedVersions)
     {
-        var versions = await client.GetAsync<List<VersionDetails>>($"/api/documents/{documentId}/versions");
-        var audit = await client.GetAsync<List<AuditEntry>>($"/api/documents/{documentId}/audit");
+        var versions = await client.GetAsync<List<VersionDetailsDto>>($"/api/documents/{documentId}/versions");
+        var audit = await client.GetAsync<List<AuditEntryDto>>($"/api/documents/{documentId}/audit");
 
         Assert.Equal(Enumerable.Range(1, expectedVersions).Reverse(), versions.Select(version => version.VersionNumber));
         Assert.Equal(expectedVersions, audit.Count);

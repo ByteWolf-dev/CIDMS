@@ -1,4 +1,4 @@
-namespace Dms.Core.Models;
+namespace Dms.Core.Queries;
 
 public class PageQuery
 {

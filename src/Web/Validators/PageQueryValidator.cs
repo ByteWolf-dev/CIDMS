@@ -1,4 +1,4 @@
-using Dms.Core.Models;
+using Dms.Core.Queries;
 using FluentValidation;
 
 namespace Dms.Web.Validators;

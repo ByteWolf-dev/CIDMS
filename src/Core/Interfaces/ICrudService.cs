@@ -1,4 +1,4 @@
-using Dms.Core.Models;
+using Dms.Core.Queries;
 
 namespace Dms.Core.Interfaces;
 

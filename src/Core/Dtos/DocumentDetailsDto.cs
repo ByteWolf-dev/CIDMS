@@ -1,6 +1,6 @@
-namespace Dms.Core.Models;
+namespace Dms.Core.Dtos;
 
-public record DocumentDetails(
+public record DocumentDetailsDto(
     Guid Id,
     string Title,
     Guid CategoryId,
