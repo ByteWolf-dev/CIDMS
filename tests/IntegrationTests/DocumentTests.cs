@@ -29,7 +29,7 @@ public class DocumentTests(DmsFactory factory)
 
         var entry = Assert.Single(await employee.GetAsync<List<AuditEntry>>($"/api/documents/{document.Id}/audit"));
         Assert.Equal(AuditAction.DocumentUploaded, entry.Action);
-        Assert.Equal("Erin Employee", entry.ActorName);
+        Assert.Equal("Lena Hofer", entry.ActorName);
         Assert.Equal(pdf, await employee.Http.GetByteArrayAsync($"/api/versions/{version.Id}/download"));
     }
 

@@ -487,3 +487,4 @@ src/Web/wwwroot/
 # Interview documents (PDFs and their sources) stay local
 docs/
 *.pdf
+!src/Core/Data/DemoFiles/*.pdf

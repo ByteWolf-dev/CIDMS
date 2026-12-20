@@ -23,7 +23,7 @@ public class WorkflowTests(DmsFactory factory)
         var versions = await employee.GetAsync<List<VersionDetails>>($"/api/documents/{first.DocumentId}/versions");
         Assert.Equal([VersionStatus.Approved, VersionStatus.Rejected], versions.Select(version => version.Status));
         Assert.Equal("Page missing", versions[1].RejectionReason);
-        Assert.Equal("Robin Reviewer", versions[1].ReviewedByName);
+        Assert.Equal("Markus Steiner", versions[1].ReviewedByName);
 
         var audit = await employee.GetAsync<List<AuditEntry>>($"/api/documents/{first.DocumentId}/audit");
         Assert.Equal(

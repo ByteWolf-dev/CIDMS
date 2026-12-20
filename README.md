@@ -52,13 +52,17 @@ For frontend work, keep the backend running and start `npm start` in `src/Fronte
 
 ### Demo accounts
 
-All three use the password from `DemoUsers:Password`.
+All accounts use the password from `DemoUsers:Password`.
 
-| Email | Role |
-|---|---|
-| `employee@dms.local` | Employee |
-| `reviewer@dms.local` | Reviewer |
-| `admin@dms.local` | Admin |
+| Email | Name | Role |
+|---|---|---|
+| `employee@dms.local` | Lena Hofer | Employee |
+| `reviewer@dms.local` | Markus Steiner | Reviewer |
+| `admin@dms.local` | Claudia Wagner | Admin |
+
+Seven more accounts own or review documents: the employees `sarah.gruber`, `jonas.leitner`, `nina.fuchs`, `tobias.moser` and `david.pichler` and the reviewers `julia.brandner` and `stefan.wimmer`, all `@dms.local`.
+
+The 27 demo documents belong to the fictional company "Muster GmbH". They are listed in `DemoDocuments.cs`, the PDF files are in `src/Core/Data/DemoFiles`. They are only created in an empty database; to get them in an existing one, delete the database and restart.
 
 ### Database migrations
 

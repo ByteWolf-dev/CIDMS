@@ -1,6 +1,8 @@
+using System.Globalization;
 using Dms.Core.Models;
 using Dms.Core.Services;
 using Dms.Domain.Entities;
+using Dms.Domain.Enums;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 
@@ -18,21 +20,42 @@ public class DemoDataSeeder(
     public const string ReviewerEmail = "reviewer@dms.local";
     public const string AdminEmail = "admin@dms.local";
 
-    private static readonly string[] CategoryNames =
-        ["Human Resources", "Accounting", "Legal", "IT Policies", "Quality Management"];
+    private static readonly (string Email, string DisplayName, string Role)[] Accounts =
+    [
+        (EmployeeEmail, "Lena Hofer", RoleNames.Employee),
+        (ReviewerEmail, "Markus Steiner", RoleNames.Reviewer),
+        (AdminEmail, "Claudia Wagner", RoleNames.Admin),
+        ("sarah.gruber@dms.local", "Sarah Gruber", RoleNames.Employee),
+        ("jonas.leitner@dms.local", "Jonas Leitner", RoleNames.Employee),
+        ("nina.fuchs@dms.local", "Nina Fuchs", RoleNames.Employee),
+        ("tobias.moser@dms.local", "Tobias Moser", RoleNames.Employee),
+        ("david.pichler@dms.local", "David Pichler", RoleNames.Employee),
+        ("julia.brandner@dms.local", "Julia Brandner", RoleNames.Reviewer),
+        ("stefan.wimmer@dms.local", "Stefan Wimmer", RoleNames.Reviewer)
+    ];
+
+    private static readonly (string Name, string Description)[] Categories =
+    [
+        ("Human Resources", "Contracts, onboarding, working time and holidays"),
+        ("Accounting", "Invoices, budgets, reports and travel expenses"),
+        ("Legal", "Contracts, data protection and licenses"),
+        ("IT Policies", "Security, backups and system maintenance"),
+        ("Quality Management", "Audits, complaints, suppliers and measuring tools")
+    ];
 
     public async Task SeedAccountsAndCategoriesAsync(string password)
     {
-        await SeedAccountAsync(EmployeeEmail, "Erin Employee", RoleNames.Employee, password);
-        await SeedAccountAsync(ReviewerEmail, "Robin Reviewer", RoleNames.Reviewer, password);
-        await SeedAccountAsync(AdminEmail, "Alex Admin", RoleNames.Admin, password);
+        foreach (var (email, displayName, role) in Accounts)
+        {
+            await SeedAccountAsync(email, displayName, role, password);
+        }
 
-        foreach (var name in CategoryNames)
+        foreach (var (name, description) in Categories)
         {
             var normalizedName = name.ToUpperInvariant();
             if (!await db.Categories.AnyAsync(category => category.NormalizedName == normalizedName))
             {
-                db.Categories.Add(new Category { Name = name, Description = $"Documents for {name}" });
+                db.Categories.Add(new Category { Name = name, Description = description });
             }
         }
         await db.SaveChangesAsync();
@@ -46,29 +69,92 @@ public class DemoDataSeeder(
             return;
         }
 
-        var employee = await GetUserAsync(EmployeeEmail, isReviewer: false);
-        var reviewer = await GetUserAsync(ReviewerEmail, isReviewer: true);
+        foreach (var document in DemoDocuments.All)
+        {
+            await SeedDocumentAsync(document);
+        }
+    }
 
-        // Approved version 1 plus a newer draft: the draft does not hide the approved version.
-        var handbook = await CreateAsync("Employee Handbook", "Human Resources", employee);
-        await ReviewLatestAsync(handbook, employee, reviewer, rejectionReason: null);
-        await AddVersionAsync(handbook, "Employee Handbook", "Remote work section added", employee);
+    private async Task SeedDocumentAsync(DemoDocument demo)
+    {
+        var owner = await GetUserAsync(demo.Owner);
+        var reviewer = await GetUserAsync(demo.Reviewer);
+        var category = await db.Categories.SingleAsync(c => c.Name == demo.Category);
+        var documentId = Guid.Empty;
 
-        // Waiting in the review queue.
-        var expenses = await CreateAsync("Travel Expense Policy", "Accounting", employee);
-        await SubmitLatestAsync(expenses, employee);
+        for (var number = 1; number <= demo.Versions.Length; number++)
+        {
+            var demoVersion = demo.Versions[number - 1];
+            var fileName = demo.FileName(number);
+            var file = new UploadedFile(fileName, DemoDocuments.ReadFile(fileName));
 
-        // Rejected, then corrected and approved.
-        var backup = await CreateAsync("Backup Guideline", "IT Policies", employee);
-        await ReviewLatestAsync(backup, employee, reviewer, rejectionReason: "The retention period is missing.");
-        await AddVersionAsync(backup, "Backup Guideline", "Retention period added", employee);
-        await ReviewLatestAsync(backup, employee, reviewer, rejectionReason: null);
+            if (number == 1)
+            {
+                documentId = await documents.CreateAsync(
+                    new CreateDocument(demo.Title, category.Id, demoVersion.Change, file), owner, default);
+            }
+            else
+            {
+                await documents.AddVersionAsync(documentId, file, demoVersion.Change, owner, default);
+            }
 
-        await CreateAsync("Supplier Contract Template", "Legal", employee);
+            var version = (await documents.GetVersionsAsync(documentId, owner, default))[0];
+            await ReviewAsync(version, demoVersion, owner, reviewer);
+            await SetDatesAsync(version, demoVersion.UploadedOn);
+        }
+    }
 
-        // Uploaded by the reviewer: only someone else (the admin) can approve it.
-        var checklist = await CreateAsync("Audit Checklist", "Quality Management", reviewer);
-        await SubmitLatestAsync(checklist, reviewer);
+    private async Task ReviewAsync(
+        VersionDetails version,
+        DemoVersion demo,
+        CurrentUser owner,
+        CurrentUser reviewer)
+    {
+        if (demo.Status == VersionStatus.Draft)
+        {
+            return;
+        }
+
+        var pending = await workflow.SubmitAsync(version.Id, version.RowVersion, owner, default);
+        if (demo.Status == VersionStatus.Approved)
+        {
+            await workflow.ApproveAsync(pending.Id, pending.RowVersion, reviewer, default);
+        }
+        else if (demo.Status == VersionStatus.Rejected)
+        {
+            await workflow.RejectAsync(pending.Id, demo.RejectionReason!, pending.RowVersion, reviewer, default);
+        }
+    }
+
+    /// <summary>The services always use the current time. Demo data should look like a year of work.</summary>
+    private async Task SetDatesAsync(VersionDetails version, string uploadedOn)
+    {
+        var day = DateOnly.ParseExact(uploadedOn, "yyyy-MM-dd", CultureInfo.InvariantCulture);
+        var uploaded = new DateTimeOffset(day.ToDateTime(new TimeOnly(8, 40)), TimeSpan.Zero);
+        var submitted = uploaded.AddMinutes(25);
+        DateTimeOffset? reviewed = uploaded.AddHours(25);
+
+        if (version.VersionNumber == 1)
+        {
+            await db.Documents.Where(d => d.Id == version.DocumentId).ExecuteUpdateAsync(update => update
+                .SetProperty(d => d.CreatedAtUtc, uploaded)
+                .SetProperty(d => d.UpdatedAtUtc, uploaded));
+        }
+
+        var versions = db.DocumentVersions.Where(v => v.Id == version.Id);
+        await versions.ExecuteUpdateAsync(update => update.SetProperty(v => v.UploadedAtUtc, uploaded));
+        await versions.Where(v => v.ReviewedAtUtc != null)
+            .ExecuteUpdateAsync(update => update.SetProperty(v => v.ReviewedAtUtc, reviewed));
+
+        var entries = db.AuditLogs.Where(entry => entry.DocumentVersionId == version.Id);
+        await entries.Where(e => e.Action == AuditAction.DocumentUploaded || e.Action == AuditAction.VersionUploaded)
+            .ExecuteUpdateAsync(update => update.SetProperty(e => e.OccurredAtUtc, uploaded));
+        await entries.Where(e => e.Action == AuditAction.SubmittedForReview)
+            .ExecuteUpdateAsync(update => update.SetProperty(e => e.OccurredAtUtc, submitted));
+        await entries.Where(e => e.Action == AuditAction.Approved || e.Action == AuditAction.Rejected)
+            .ExecuteUpdateAsync(update => update.SetProperty(e => e.OccurredAtUtc, reviewed.Value));
+
+        db.ChangeTracker.Clear(); // the updates above bypass the loaded entities, which are now outdated
     }
 
     private async Task SeedAccountAsync(string email, string displayName, string role, string password)
@@ -94,46 +180,9 @@ public class DemoDataSeeder(
         }
     }
 
-    private async Task<CurrentUser> GetUserAsync(string email, bool isReviewer)
+    private async Task<CurrentUser> GetUserAsync(string name)
     {
-        var user = await users.FindByEmailAsync(email);
-        return new CurrentUser(user!.Id, isReviewer, IsAdmin: false);
+        var user = await users.FindByEmailAsync($"{name}@dms.local");
+        return new CurrentUser(user!.Id, await users.IsInRoleAsync(user, RoleNames.Reviewer), IsAdmin: false);
     }
-
-    private async Task<Guid> CreateAsync(string title, string categoryName, CurrentUser owner)
-    {
-        var category = await db.Categories.SingleAsync(c => c.Name == categoryName);
-        return await documents.CreateAsync(
-            new CreateDocument(title, category.Id, "Initial version", CreateFile(title, 1)), owner, default);
-    }
-
-    private Task AddVersionAsync(Guid documentId, string title, string change, CurrentUser owner) =>
-        documents.AddVersionAsync(documentId, CreateFile(title, 2), change, owner, default);
-
-    private async Task<VersionDetails> SubmitLatestAsync(Guid documentId, CurrentUser owner)
-    {
-        var latest = (await documents.GetVersionsAsync(documentId, owner, default))[0];
-        return await workflow.SubmitAsync(latest.Id, latest.RowVersion, owner, default);
-    }
-
-    private async Task ReviewLatestAsync(
-        Guid documentId,
-        CurrentUser owner,
-        CurrentUser reviewer,
-        string? rejectionReason)
-    {
-        var pending = await SubmitLatestAsync(documentId, owner);
-        if (rejectionReason is null)
-        {
-            await workflow.ApproveAsync(pending.Id, pending.RowVersion, reviewer, default);
-        }
-        else
-        {
-            await workflow.RejectAsync(pending.Id, rejectionReason, pending.RowVersion, reviewer, default);
-        }
-    }
-
-    private static UploadedFile CreateFile(string title, int versionNumber) =>
-        new($"{title.Replace(' ', '-')}-v{versionNumber}.pdf",
-            SamplePdf.Create(title, $"Version {versionNumber}", "Synthetic demo content"));
 }

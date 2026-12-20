@@ -2,7 +2,7 @@ using System.Text;
 
 namespace Dms.Core.Data;
 
-/// <summary>Builds a tiny, valid one-page PDF for demo data and tests. Plain ASCII text only.</summary>
+/// <summary>Builds a tiny, valid one-page PDF for tests. Plain ASCII text only.</summary>
 public static class SamplePdf
 {
     public static byte[] Create(params string[] lines)
