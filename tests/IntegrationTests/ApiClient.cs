@@ -57,7 +57,7 @@ public class ApiClient
         (await response.Content.ReadFromJsonAsync<T>(Json))!;
 
     public async Task<Guid> GetCategoryIdAsync(string name = "Legal") =>
-        (await GetAsync<PagedResult<CategoryDto>>($"/api/categories?search={Uri.EscapeDataString(name)}")).Items[0].Id;
+        (await GetAsync<PagedResult<CategoryDto>>("/api/categories?pageSize=100")).Items.Single(c => c.Name == name).Id;
 
     public async Task<HttpResponseMessage> UploadDocumentAsync(
         byte[] content, string? title = null, string fileName = "test.pdf", Guid? categoryId = null)

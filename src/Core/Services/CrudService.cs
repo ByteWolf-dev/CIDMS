@@ -18,14 +18,14 @@ public abstract class CrudService<TEntity, TReadDto, TCreateDto, TUpdateDto>(
 {
     protected DmsDbContext Db { get; } = db;
 
-    /// <summary>Applies the search text and a stable sort order.</summary>
-    protected abstract IQueryable<TEntity> FilterAndSort(IQueryable<TEntity> entities, string? search);
+    /// <summary>Applies a stable sort order, so paging never skips or repeats rows.</summary>
+    protected abstract IQueryable<TEntity> Sort(IQueryable<TEntity> entities);
 
     protected virtual Task EnsureCanDeleteAsync(TEntity entity, CancellationToken cancellationToken) =>
         Task.CompletedTask;
 
     public Task<PagedResult<TReadDto>> GetPageAsync(PageQuery query, CancellationToken cancellationToken) =>
-        FilterAndSort(Db.Set<TEntity>().AsNoTracking(), query.Search)
+        Sort(Db.Set<TEntity>().AsNoTracking())
             .ProjectToType<TReadDto>(mapping)
             .ToPagedResultAsync(query, cancellationToken);
 
