@@ -6,7 +6,7 @@ namespace Dms.Domain.Entities;
 /// <summary>One uploaded PDF and its approval state: Draft -> PendingReview -> Approved or Rejected.</summary>
 public class DocumentVersion
 {
-    private DocumentVersion() { } // used by EF Core
+    private DocumentVersion() { }
 
     public DocumentVersion(
         Guid documentId,

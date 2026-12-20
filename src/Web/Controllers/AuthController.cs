@@ -25,7 +25,7 @@ public class AuthController(
         var tokens = antiforgery.GetAndStoreTokens(HttpContext);
         Response.Cookies.Append("XSRF-TOKEN", tokens.RequestToken!, new CookieOptions
         {
-            HttpOnly = false, // Angular has to read this one
+            HttpOnly = false,
             Secure = true,
             SameSite = SameSiteMode.Strict
         });
