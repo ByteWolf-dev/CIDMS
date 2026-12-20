@@ -34,49 +34,86 @@ public class ApiExceptionHandler(ILogger<ApiExceptionHandler> logger) : IExcepti
         return true;
     }
 
-    private static ProblemDetails CreateProblem(Exception exception) => exception switch
+    private static ProblemDetails CreateProblem(Exception exception)
     {
-        ValidationException validation => ValidationProblem(validation.Errors
-            .GroupBy(error => JsonNamingPolicy.CamelCase.ConvertName(error.PropertyName))
-            .ToDictionary(group => group.Key, group => group.Select(error => error.ErrorMessage).ToArray())),
-        InvalidInputException input => ValidationProblem(new Dictionary<string, string[]>
+        switch (exception)
         {
-            [input.Field] = [input.Message]
-        }),
-        NotFoundException => Problem(StatusCodes.Status404NotFound, "Not found", exception.Message),
-        ForbiddenException => Problem(StatusCodes.Status403Forbidden, "Not allowed", exception.Message),
-        ConflictException => Problem(StatusCodes.Status409Conflict, "Conflict", exception.Message),
-        DbUpdateConcurrencyException => Problem(StatusCodes.Status409Conflict, "Conflict",
-            "The record was changed by someone else. Reload it and try again."),
-        DbUpdateException { InnerException: SqlException sql } when ConflictMessage(sql) is { } message =>
-            Problem(StatusCodes.Status409Conflict, "Conflict", message),
-        BadHttpRequestException badRequest => Problem(badRequest.StatusCode, "Invalid request", badRequest.Message),
-        _ => Problem(StatusCodes.Status500InternalServerError, "Unexpected error", "Something went wrong on the server.")
-    };
+            case ValidationException validation:
+                return ValidationProblem(GroupByField(validation));
 
-    /// <summary>Returns a message for expected constraint violations and null for every other SQL error.</summary>
-    private static string? ConflictMessage(SqlException exception)
+            case InvalidInputException input:
+                return ValidationProblem(new Dictionary<string, string[]> { [input.Field] = [input.Message] });
+
+            case NotFoundException:
+                return Problem(StatusCodes.Status404NotFound, "Not found", exception.Message);
+
+            case ForbiddenException:
+                return Problem(StatusCodes.Status403Forbidden, "Not allowed", exception.Message);
+
+            case ConflictException:
+                return Conflict(exception.Message);
+
+            // Must come before DbUpdateException, because it is a subclass of it.
+            case DbUpdateConcurrencyException:
+                return Conflict("The record was changed by someone else. Reload it and try again.");
+
+            case DbUpdateException { InnerException: SqlException sqlException }:
+                return DatabaseProblem(sqlException);
+
+            case BadHttpRequestException badRequest:
+                return Problem(badRequest.StatusCode, "Invalid request", badRequest.Message);
+
+            default:
+                return UnexpectedError();
+        }
+    }
+
+    /// <summary>A broken database rule is a conflict. Every other SQL error is unexpected.</summary>
+    private static ProblemDetails DatabaseProblem(SqlException exception)
     {
-        if (exception.Number is UniqueConstraintViolation or UniqueIndexViolation)
+        switch (exception.Number)
         {
-            if (exception.Message.Contains(DocumentVersionConfiguration.UniqueHashIndex))
-            {
-                return "This file already exists as a version of this document.";
-            }
-            if (exception.Message.Contains(DocumentVersionConfiguration.UniqueNumberIndex))
-            {
-                return "Another version was uploaded at the same time. Reload the document and try again.";
-            }
-            if (exception.Message.Contains(CategoryConfiguration.UniqueNameIndex))
-            {
-                return "A category with this name already exists.";
-            }
+            case UniqueConstraintViolation or UniqueIndexViolation:
+                return DuplicateProblem(exception.Message);
+
+            case ConstraintViolation when exception.Message.Contains("FK_"):
+                return Conflict("The record is used by, or refers to, another record.");
+
+            default:
+                return UnexpectedError();
+        }
+    }
+
+    /// <summary>SQL Server names the violated index in its message, which tells us what was duplicated.</summary>
+    private static ProblemDetails DuplicateProblem(string sqlMessage)
+    {
+        if (sqlMessage.Contains(DocumentVersionConfiguration.UniqueHashIndex))
+        {
+            return Conflict("This file already exists as a version of this document.");
+        }
+        if (sqlMessage.Contains(DocumentVersionConfiguration.UniqueNumberIndex))
+        {
+            return Conflict("Another version was uploaded at the same time. Reload the document and try again.");
+        }
+        if (sqlMessage.Contains(CategoryConfiguration.UniqueNameIndex))
+        {
+            return Conflict("A category with this name already exists.");
         }
 
-        return exception.Number == ConstraintViolation && exception.Message.Contains("FK_")
-            ? "The record is used by, or refers to, another record."
-            : null;
+        return UnexpectedError();
     }
+
+    /// <summary>Example: "title" -> ["A title is required."]</summary>
+    private static Dictionary<string, string[]> GroupByField(ValidationException exception) =>
+        exception.Errors
+            .GroupBy(error => JsonNamingPolicy.CamelCase.ConvertName(error.PropertyName))
+            .ToDictionary(group => group.Key, group => group.Select(error => error.ErrorMessage).ToArray());
+
+    private static ProblemDetails Conflict(string detail) =>
+        Problem(StatusCodes.Status409Conflict, "Conflict", detail);
+
+    private static ProblemDetails UnexpectedError() =>
+        Problem(StatusCodes.Status500InternalServerError, "Unexpected error", "Something went wrong on the server.");
 
     private static ProblemDetails Problem(int status, string title, string detail) =>
         new() { Status = status, Title = title, Detail = detail };
