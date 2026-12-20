@@ -52,7 +52,6 @@ public class DocumentsController(
     [RequestSizeLimit(MaxRequestSizeBytes)]
     [ProducesResponseType<DocumentDetails>(StatusCodes.Status201Created)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
-    [ProducesResponseType<ProblemDetails>(StatusCodes.Status413PayloadTooLarge)]
     public async Task<ActionResult<DocumentDetails>> Create(
         [FromForm] UploadDocumentRequest request,
         CancellationToken cancellationToken)
@@ -101,7 +100,6 @@ public class DocumentsController(
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
-    [ProducesResponseType<ProblemDetails>(StatusCodes.Status413PayloadTooLarge)]
     public async Task<ActionResult<VersionDetails>> AddVersion(
         Guid id,
         [FromForm] UploadVersionRequest request,

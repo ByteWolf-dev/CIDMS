@@ -5,12 +5,13 @@ namespace Dms.Web.Configuration;
 public static class SwaggerConfiguration
 {
     // Fetches a fresh antiforgery token before every write request, so "Try it out" works like the Angular app.
+    // Swashbuckle does not support the async keyword here, therefore the promise is returned directly.
     private const string AntiforgeryInterceptor =
-        "async (request) => { if (!['GET', 'HEAD'].includes((request.method || 'GET').toUpperCase())) { " +
-        "await fetch('/api/auth/antiforgery'); " +
+        "(request) => { if ((request.method || 'GET').toUpperCase() === 'GET') { return request; } " +
+        "return fetch('/api/auth/antiforgery').then(() => { " +
         "const cookie = document.cookie.split('; ').find(item => item.startsWith('XSRF-TOKEN=')); " +
-        "request.headers['X-XSRF-TOKEN'] = decodeURIComponent(cookie.substring('XSRF-TOKEN='.length)); } " +
-        "return request; }";
+        "request.headers['X-XSRF-TOKEN'] = decodeURIComponent(cookie.substring('XSRF-TOKEN='.length)); " +
+        "return request; }); }";
 
     public static void AddDmsSwagger(this IServiceCollection services)
     {

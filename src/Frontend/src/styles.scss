@@ -13,6 +13,9 @@ html {
 }
 
 body {
+  --mat-table-background-color: transparent;
+  --mat-table-row-item-outline-color: #dde3ea;
+  --mat-paginator-container-background-color: transparent;
   margin: 0;
   min-height: 100%;
   background: #f4f6f9;
@@ -23,6 +26,10 @@ body {
     Roboto,
     Arial,
     sans-serif;
+}
+
+a {
+  color: #0b4a8f;
 }
 
 h1 {
@@ -74,7 +81,7 @@ h2 {
   gap: 8px;
 }
 
-.dialog-form {
+.mat-mdc-dialog-content.dialog-form {
   display: flex;
   flex-direction: column;
   gap: 8px;
